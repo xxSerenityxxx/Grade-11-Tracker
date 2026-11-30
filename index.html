@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHS Grade Tracker</title>
+    <!-- design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        ateneo: {
+                            blue: '#002B66',
+                            accent: '#1E40AF',
+                            gold: '#D3AF37',
+                            maroon: '#800000',
+                            brown: '#5C3A21'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- gfonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d6d3c9; border-radius: 4px; }
+        .dark ::-webkit-scrollbar-thumb { background: #4a4235; }
+
+        @keyframes screenFlash {
+            0% { opacity: 0; }
+            12% { opacity: 1; }
+            75% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        @keyframes textPop {
+            0% { transform: scale(0.96); opacity: 0; }
+            15% { transform: scale(1); opacity: 1; }
+            80% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.01); opacity: 0; }
+        }
+        .animate-screen-flash {
+            animation: screenFlash 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .animate-text-pop {
+            animation: textPop 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-[#FAF9F5] dark:bg-[#141210] text-slate-800 dark:text-amber-50 min-h-screen transition-colors duration-200">    
+    <div id="app" class="flex flex-col min-h-screen">
+        <!-- Header Nav (Soft Muted Gold & Crisp White) -->
+        <header class="bg-[#E6D084] dark:bg-[#241F16] text-stone-900 dark:text-white shadow-sm sticky top-0 z-30 border-b border-stone-300/70 dark:border-[#D3AF37]/30">    
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-white text-amber-700 dark:bg-[#D3AF37]/20 dark:text-[#F3D15B] p-2.5 rounded-xl shadow-sm border border-stone-200/80 dark:border-[#D3AF37]/40">
+                        <i class="fa-solid fa-sun text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-lg leading-tight tracking-wide text-stone-900 dark:text-white">Serenity's Grade Tracker</h1>
+                        <p class="text-xs text-stone-700 dark:text-amber-200/80 font-medium">Do everything extraordinarily well : )</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <!-- Export Button -->
+                    <button id="export-btn" class="px-3 py-2 rounded-xl bg-white hover:bg-stone-50 text-stone-700 dark:bg-white/10 dark:hover:bg-white/20 dark:text-amber-100 text-xs font-semibold border border-stone-200 dark:border-amber-200/20 transition shadow-sm flex items-center gap-1.5" title="Export backup JSON">
+                        <i class="fa-solid fa-file-export text-amber-700 dark:text-[#F3D15B]"></i>
+                        <span class="hidden sm:inline">Export</span>
+                    </button>
+
+                    <!-- Import Button -->
+                    <label for="import-file" class="cursor-pointer px-3 py-2 rounded-xl bg-white hover:bg-stone-50 text-stone-700 dark:bg-white/10 dark:hover:bg-white/20 dark:text-amber-100 text-xs font-semibold border border-stone-200 dark:border-amber-200/20 transition shadow-sm flex items-center gap-1.5" title="Import backup JSON">
+                        <i class="fa-solid fa-file-import text-amber-700 dark:text-[#F3D15B]"></i>
+                        <span class="hidden sm:inline">Import</span>
+                    </label>
+                    <input type="file" id="import-file" accept=".json,application/json" class="hidden">
+
+                    <!-- Theme Toggle -->
+                    <button id="theme-toggle" class="p-2.5 rounded-xl bg-white hover:bg-stone-50 dark:bg-[#D3AF37] dark:hover:bg-[#e0bc42] text-amber-700 dark:text-[#141210] transition shadow-sm border border-stone-200 dark:border-transparent" title="Toggle theme">
+                        <i class="fa-solid fa-sun text-base" id="theme-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+            
+            <!-- Summary Dashboard Banner -->
+            <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <!-- Cumulative GPA Card (Plain & Minimalistic) -->
+                <div class="bg-white dark:bg-[#1E1B18] rounded-2xl p-5 shadow-sm border border-stone-200/90 dark:border-[#332D25] flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-stone-500 dark:text-amber-200/70 font-bold">Overall Grade Average</span>
+                        <div class="flex items-baseline gap-2.5 mt-2">
+                            <span id="overall-gpa" class="text-4xl font-extrabold text-[#B59428] dark:text-[#F3D15B]">0.00%</span>
+                            <span id="overall-letter" class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-stone-100 text-stone-700 dark:bg-[#D3AF37]/20 dark:text-[#F8DC75] border border-stone-200 dark:border-[#D3AF37]/40">N/A</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-stone-100 dark:border-white/10 text-[11px] text-stone-400 dark:text-amber-100/60 font-medium">
+                        Weighted average across graded subjects
+                    </div>
+                </div>
+
+                <!-- Subject Quick Stats -->
+                <div class="md:col-span-3 bg-white dark:bg-[#1E1B18] rounded-2xl p-5 shadow-sm border border-stone-200/90 dark:border-[#332D25] flex flex-col justify-between">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="font-bold text-stone-800 dark:text-amber-50 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-amber-100/70 dark:bg-[#D3AF37]/20 text-amber-700 dark:text-[#F3D15B] flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-list-check"></i>
+                            </span>
+                            Subject Overviews
+                        </h2>
+                        <button id="reset-all-btn" class="text-xs text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 bg-rose-50/70 dark:bg-rose-950/40 px-2.5 py-1 rounded-lg border border-rose-200/60 dark:border-rose-800/40 font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i> Reset All Scores
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5" id="quick-summary-grid">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Navigation Tabs for Subjects & Goal Planner -->
+            <div class="border-b border-stone-200/90 dark:border-[#332D25] overflow-x-auto no-scrollbar">
+                <nav class="flex space-x-2 min-w-max pb-2" id="subject-tabs">
+                    <!-- Dynamic Tabs loaded via JS -->
+                </nav>
+            </div>
+
+            <!-- Subject Details & Interactive Spreadsheet View -->
+            <div id="subject-content-container">
+                <!-- Subject details or Goal Planner injected here -->
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white dark:bg-[#1E1B18] border-t border-stone-200/90 dark:border-[#332D25] py-4 text-center text-xs text-stone-400 dark:text-amber-200/60 mt-8">
+            <p>DO NOT SPREAD THIS TO PEOPLE W/O TELLING ME OK &bull; I am so serious, DO NOT spread this outside our GC.</p>
+        </footer>
+    </div>
+
+    <!-- Minimalist Grade Feedback Flash Overlay -->
+    <div id="grade-flash-overlay" class="fixed inset-0 z-50 pointer-events-none hidden items-center justify-center backdrop-blur-[2px]">
+        <div id="grade-flash-text" class="px-6 text-center text-4xl sm:text-6xl font-black tracking-tight select-none"></div>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main JavaScript -->
+    <script>
+        const SUBJECT_THEMES = {
+            blue: {
+                dot: 'bg-blue-500/80',
+                headerBg: 'bg-gradient-to-r from-slate-700 to-blue-800 dark:from-blue-950 dark:to-indigo-950',
+                tabActive: 'bg-white dark:bg-[#1E1B18] text-blue-800 dark:text-blue-300 border-t-2 border-x border-stone-200/90 dark:border-[#332D25] border-t-blue-700 dark:border-t-blue-400 shadow-sm',
+                cardActive: 'bg-blue-50/40 dark:bg-blue-950/40 border-blue-300 dark:border-blue-500/60 ring-1 ring-blue-300/40',
+                cardScore: 'text-blue-800 dark:text-blue-300',
+                weightBadge: 'bg-blue-50/70 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60',
+                btnBg: 'bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500'
+            },
+            emerald: {
+                dot: 'bg-emerald-600/80',
+                headerBg: 'bg-gradient-to-r from-emerald-800 to-teal-800 dark:from-emerald-950 dark:to-teal-950',
+                tabActive: 'bg-white dark:bg-[#1E1B18] text-emerald-800 dark:text-emerald-300 border-t-2 border-x border-stone-200/90 dark:border-[#332D25] border-t-emerald-700 dark:border-t-emerald-400 shadow-sm',
+                cardActive: 'bg-emerald-50/40 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/60 ring-1 ring-emerald-300/40',
+                cardScore: 'text-emerald-800 dark:text-emerald-300',
+                weightBadge: 'bg-emerald-50/70 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60',
+                btnBg: 'bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500'
+            },
+            amber: {
+                dot: 'bg-amber-600/80',
+                headerBg: 'bg-gradient-to-r from-amber-700 to-stone-700 dark:from-amber-950 dark:to-orange-950',
+                tabActive: 'bg-white dark:bg-[#1E1B18] text-amber-800 dark:text-amber-300 border-t-2 border-x border-stone-200/90 dark:border-[#332D25] border-t-amber-600 dark:border-t-amber-400 shadow-sm',
+                cardActive: 'bg-amber-50/50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-500/60 ring-1 ring-amber-300/40',
+                cardScore: 'text-amber-800 dark:text-amber-300',
+                weightBadge: 'bg-amber-50/70 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60',
+                btnBg: 'bg-amber-700 hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500'
+            },
+            violet: {
+                dot: 'bg-violet-600/80',
+                headerBg: 'bg-gradient-to-r from-violet-800 to-purple-800 dark:from-violet-950 dark:to-purple-950',
+                tabActive: 'bg-white dark:bg-[#1E1B18] text-violet-800 dark:text-violet-300 border-t-2 border-x border-stone-200/90 dark:border-[#332D25] border-t-violet-700 dark:border-t-violet-400 shadow-sm',
+                cardActive: 'bg-violet-50/40 dark:bg-violet-950/40 border-violet-300 dark:border-violet-500/60 ring-1 ring-violet-300/40',
+                cardScore: 'text-violet-800 dark:text-violet-300',
+                weightBadge: 'bg-violet-50/70 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 border border-violet-200/70 dark:border-violet-800/60',
+                btnBg: 'bg-violet-700 hover:bg-violet-800 dark:bg-violet-600 dark:hover:bg-violet-500'
+            },
+            teal: {
+                dot: 'bg-cyan-600/80',
+                headerBg: 'bg-gradient-to-r from-cyan-800 to-slate-700 dark:from-cyan-950 dark:to-sky-950',
+                tabActive: 'bg-white dark:bg-[#1E1B18] text-cyan-800 dark:text-cyan-300 border-t-2 border-x border-stone-200/90 dark:border-[#332D25] border-t-cyan-700 dark:border-t-cyan-400 shadow-sm',
+                cardActive: 'bg-cyan-50/40 dark:bg-cyan-950/40 border-cyan-300 dark:border-cyan-500/60 ring-1 ring-cyan-300/40',
+                cardScore: 'text-cyan-800 dark:text-cyan-300',
+                weightBadge: 'bg-cyan-50/70 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 border border-cyan-200/70 dark:border-cyan-800/60',
+                btnBg: 'bg-cyan-700 hover:bg-cyan-800 dark:bg-cyan-600 dark:hover:bg-cyan-500'
+            },
+            rose: {
+                dot: 'bg-rose-600/80',
+                headerBg: 'bg-gradient-to-r from-rose-700 to-stone-700 dark:from-rose-950 dark:to-pink-950',
+                tabActive: 'bg-white dark:bg-[#1E1B18] text-rose-800 dark:text-rose-300 border-t-2 border-x border-stone-200/90 dark:border-[#332D25] border-t-rose-700 dark:border-t-rose-400 shadow-sm',
+                cardActive: 'bg-rose-50/40 dark:bg-rose-950/40 border-rose-300 dark:border-rose-500/60 ring-1 ring-rose-300/40',
+                cardScore: 'text-rose-800 dark:text-rose-300',
+                weightBadge: 'bg-rose-50/70 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60',
+                btnBg: 'bg-rose-700 hover:bg-rose-800 dark:bg-rose-600 dark:hover:bg-rose-500'
+            },
+            maroon: {
+                dot: 'bg-red-800/80',
+                headerBg: 'bg-gradient-to-r from-[#7A1C1C] to-stone-800 dark:from-[#4A0808] dark:to-red-950',
+                tabActive: 'bg-white dark:bg-[#1E1B18] text-[#7A1C1C] dark:text-red-300 border-t-2 border-x border-stone-200/90 dark:border-[#332D25] border-t-[#7A1C1C] dark:border-t-red-400 shadow-sm',
+                cardActive: 'bg-red-50/40 dark:bg-red-950/40 border-red-300 dark:border-red-500/60 ring-1 ring-red-300/40',
+                cardScore: 'text-[#7A1C1C] dark:text-red-300',
+                weightBadge: 'bg-red-50/70 dark:bg-red-950/60 text-[#7A1C1C] dark:text-red-300 border border-red-200/70 dark:border-red-800/60',
+                btnBg: 'bg-[#7A1C1C] hover:bg-red-900 dark:bg-red-800 dark:hover:bg-red-700'
+            }
+        };
+
+        const INITIAL_SUBJECTS_DATA = [
+            {
+                id: 'gen-math',
+                name: 'General Mathematics',
+                color: 'blue',
+                categories: [
+                    { id: 'quizzes', name: 'Quizzes', weight: 30, expectedAmount: '8', items: [{ name: 'Quiz 1', score: null, maxScore: 20 }] },
+                    { id: 'long_test', name: 'Long Test', weight: 30, expectedAmount: '3', items: [{ name: 'Long Test 1', score: null, maxScore: 50 }] },
+                    { id: 'journals', name: 'Journals', weight: 10, expectedAmount: 'N/A', items: [{ name: 'Journal 1', score: null, maxScore: 10 }] },
+                    { id: 'perf_task', name: 'Performance Task', weight: 15, expectedAmount: '1', items: [{ name: 'Performance Task 1', score: null, maxScore: 100 }] },
+                    { id: 'final_assess', name: 'Final Assessment', weight: 15, expectedAmount: '1', items: [{ name: 'Final Assessment', score: null, maxScore: 100 }] }
+                ],
+                reminders: []
+            },
+            {
+                id: 'gen-sci',
+                name: 'General Science',
+                color: 'emerald',
+                categories: [
+                    { id: 'lt_exam', name: 'Long Test & Exam', weight: 30, expectedAmount: '2 LT / 1 Exam', items: [{ name: 'Long Test 1', score: null, maxScore: 50 }] },
+                    { id: 'quizzes', name: 'Quizzes', weight: 30, expectedAmount: '8', items: [{ name: 'Quiz 1', score: null, maxScore: 15 }] },
+                    { id: 'lab', name: 'Laboratory', weight: 25, expectedAmount: 'N/A', items: [{ name: 'Lab Report 1', score: null, maxScore: 50 }] },
+                    { id: 'gclass', name: 'GClass Assessments', weight: 15, expectedAmount: 'N/A', items: [{ name: 'Class Activity 1', score: null, maxScore: 20 }] }
+                ],
+                reminders: []
+            },
+            {
+                id: 'pklp',
+                name: 'Kasaysayan',
+                color: 'amber',
+                categories: [
+                    { id: 'pakikilahok', name: 'Pakikilahok sa Klase', weight: 10, expectedAmount: 'N/A', items: [{ name: 'Participation 1', score: null, maxScore: 10 }] },
+                    { id: 'pagsusulit', name: 'Pagsusulit', weight: 30, expectedAmount: 'N/A', items: [{ name: 'Pagsusulit 1', score: null, maxScore: 20 }] },
+                    { id: 'midterms', name: 'Midterms', weight: 15, expectedAmount: '1', items: [{ name: 'Midterm Exam', score: null, maxScore: 100 }] },
+                    { id: 'case_studies', name: 'Case Studies', weight: 30, expectedAmount: 'N/A', items: [{ name: 'Case Study 1', score: null, maxScore: 50 }] },
+                    { id: 'final_assess', name: 'Final Assessment', weight: 15, expectedAmount: '1', items: [{ name: 'Final Output', score: null, maxScore: 100 }] }
+                ],
+                reminders: []
+            },
+            {
+                id: 'mabisang-kom',
+                name: 'Mabisang Komunikasyon',
+                color: 'violet',
+                categories: [
+                    { id: 'maikling_pagsusulit', name: 'Maikling Pagsusulit', weight: 15, expectedAmount: 'N/A', items: [{ name: 'Maikling Pagsusulit 1', score: null, maxScore: 15 }] },
+                    { id: 'mahabang_pagsusulit', name: 'Mahabang Pagsusulit', weight: 20, expectedAmount: 'N/A', items: [{ name: 'Mahabang Pagsusulit 1', score: null, maxScore: 50 }] },
+                    { id: 'pagsulat', name: 'Pagsulat', weight: 20, expectedAmount: 'N/A', items: [{ name: 'Pagsulat Task 1', score: null, maxScore: 30 }] },
+                    { id: 'pagbigkas', name: 'Pagbigkas', weight: 20, expectedAmount: 'N/A', items: [{ name: 'Pagbigkas Task 1', score: null, maxScore: 30 }] },
+                    { id: 'pinal_output', name: 'Pinal na Output', weight: 25, expectedAmount: 'N/A', items: [{ name: 'Pinal na Output', score: null, maxScore: 100 }] }
+                ],
+                reminders: []
+            },
+            {
+                id: 'cle-td',
+                name: 'CLE / TD',
+                color: 'teal',
+                categories: [
+                    { id: 'quizzes', name: 'Quizzes', weight: 15, expectedAmount: '5-7', items: [{ name: 'Quiz 1', score: null, maxScore: 20 }] },
+                    { id: 'long_test', name: 'Long Test', weight: 15, expectedAmount: '2', items: [{ name: 'Long Test 1', score: null, maxScore: 50 }] },
+                    { id: 'journals', name: 'Journals', weight: 10, expectedAmount: 'N/A', items: [{ name: 'Journal 1', score: null, maxScore: 10 }] },
+                    { id: 'final_exam', name: 'Final Exam', weight: 15, expectedAmount: 'N/A', items: [{ name: 'Final Exam', score: null, maxScore: 100 }] },
+                    { id: 'td', name: 'TD', weight: 20, expectedAmount: 'N/A', items: [{ name: 'TD Task 1', score: null, maxScore: 50 }] },
+                    { id: 'major_assess', name: 'Major Assessment', weight: 25, expectedAmount: '1', items: [{ name: 'Major Assessment', score: null, maxScore: 100 }] }
+                ],
+                reminders: []
+            },
+            {
+                id: 'eff-comm',
+                name: 'Effective Communication',
+                color: 'rose',
+                categories: [
+                    { id: 'mastery_test', name: 'Mastery Test', weight: 20, expectedAmount: 'N/A', items: [{ name: 'Mastery Test 1', score: null, maxScore: 50 }] },
+                    { id: 'critical_essay', name: 'Critical Essay', weight: 30, expectedAmount: 'N/A', items: [{ name: 'Draft Critical Essay', score: null, maxScore: 50 }] },
+                    { id: 'speech_plan', name: 'Speech Plan', weight: 5, expectedAmount: 'N/A', items: [{ name: 'Speech Plan', score: null, maxScore: 20 }] },
+                    { id: 'topic_prop', name: 'Topic Proposal', weight: 10, expectedAmount: 'N/A', items: [{ name: 'Topic Proposal', score: null, maxScore: 20 }] },
+                    { id: 'outline', name: 'Outline', weight: 5, expectedAmount: 'N/A', items: [{ name: 'Outline', score: null, maxScore: 20 }] },
+                    { id: 'annotated_bib', name: 'Annotated Bibliography', weight: 10, expectedAmount: '1', items: [{ name: 'Annotated Bib 1', score: null, maxScore: 30 }] },
+                    { id: 'major_essay', name: 'Critical Essay (Final)', weight: 20, expectedAmount: '1', items: [{ name: 'Final Critical Essay', score: null, maxScore: 100 }] }
+                ],                  
+                reminders: []
+            },
+            {
+                id: 'research',
+                name: 'Research',
+                color: 'maroon',
+                categories: [
+                    { id: 'milestone_tasks', name: 'Milestone Tasks', weight: 35, expectedAmount: '2', items: [{ name: 'Milestone Task 1', score: null, maxScore: 100 }] },
+                    { id: 'capstone_tasks', name: 'Capstone Tasks', weight: 25, expectedAmount: '2', items: [{ name: 'Capstone Task 1', score: null, maxScore: 100 }] },
+                    { id: 'long_test', name: 'Long Test', weight: 20, expectedAmount: '2', items: [{ name: 'Long Test 1', score: null, maxScore: 50 }] },
+                    { id: 'peer_eval_reflection', name: 'Peer Eval + Reflection', weight: 15, expectedAmount: 'N/A', items: [{ name: 'Peer Eval + Reflection 1', score: null, maxScore: 50 }] },
+                    { id: 'ethics_case_pres', name: 'Ethics Case Presentation', weight: 5, expectedAmount: '1', items: [{ name: 'Ethics Case Presentation', score: null, maxScore: 50 }] }
+                ],
+                reminders: []
+            }
+        ];
+
+        // Helper to resolve theme colors for any subject
+        function getSubjectTheme(subject) {
+            const defaultColors = {
+                'gen-math': 'blue',
+                'gen-sci': 'emerald',
+                'pklp': 'amber',
+                'mabisang-kom': 'violet',
+                'cle-td': 'teal',
+                'eff-comm': 'rose',
+                'research': 'maroon'
+            };
+            const key = (subject.color && SUBJECT_THEMES[subject.color])
+                ? subject.color
+                : (defaultColors[subject.id] || 'blue');
+            return SUBJECT_THEMES[key];
+        }
+
+        // State Management
+        let appData = [];
+        let activeTabId = 'gen-math';
+        let targetGrade = 90;
+        let flashTimeout = null;
+
+        // Minimalist 1-second screen flash feedback
+        function triggerGradeFlash(type) {
+            const overlay = document.getElementById('grade-flash-overlay');
+            const textEl = document.getElementById('grade-flash-text');
+            if (!overlay || !textEl) return;
+
+            if (flashTimeout) {
+                clearTimeout(flashTimeout);
+            }
+
+            // Reset animations cleanly
+            overlay.className = 'fixed inset-0 z-50 pointer-events-none flex items-center justify-center backdrop-blur-[2px]';
+            textEl.className = 'px-6 text-center text-4xl sm:text-6xl font-black tracking-tight select-none';
+            void overlay.offsetWidth; // Force reflow
+
+            if (type === 'fail') {
+                overlay.classList.add('bg-rose-600/30', 'dark:bg-rose-600/35', 'animate-screen-flash');
+                textEl.classList.add('text-rose-950', 'dark:text-rose-100', 'drop-shadow-sm', 'animate-text-pop');
+                textEl.textContent = 'Lock in, you chud';
+            } else if (type === 'high') {
+                overlay.classList.add('bg-emerald-500/30', 'dark:bg-emerald-500/35', 'animate-screen-flash');
+                textEl.classList.add('text-emerald-950', 'dark:text-emerald-100', 'drop-shadow-sm', 'animate-text-pop');
+                textEl.textContent = 'good job!';
+            }
+
+            flashTimeout = setTimeout(() => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }, 1000);
+        }
+
+        // Load / Initialize Data
+        function initData() {
+            const savedTarget = localStorage.getItem('ateneo_target_grade_v1');
+            if (savedTarget && !isNaN(Number(savedTarget))) {
+                targetGrade = Number(savedTarget);
+            }
+
+            const saved = localStorage.getItem('ateneo_grade_tracker_data_v1');
+            if (saved) {
+                try {
+                    appData = JSON.parse(saved);
+                    
+                    // Ensure Research subject uses the updated syllabus categories if missing or outdated
+                    const researchTemplate = INITIAL_SUBJECTS_DATA.find(s => s.id === 'research');
+                    const existingResearchIdx = appData.findIndex(s => s.id === 'research');
+                    if (existingResearchIdx === -1) {
+                        appData.push(JSON.parse(JSON.stringify(researchTemplate)));
+                    } else if (!appData[existingResearchIdx].categories.some(c => c.id === 'milestone_tasks')) {
+                        appData[existingResearchIdx] = JSON.parse(JSON.stringify(researchTemplate));
+                    }
+
+                    // Sync standardized names, colors, and strip materials from existing saved subjects
+                    appData.forEach(sub => {
+                        const template = INITIAL_SUBJECTS_DATA.find(t => t.id === sub.id);
+                        if (template) {
+                            sub.name = template.name;
+                            sub.color = template.color;
+                        }
+                        delete sub.materials;
+                        if (!Array.isArray(sub.reminders)) {
+                            sub.reminders = [];
+                        }
+                    });
+                } catch (e) {
+                    console.error("Failed to parse saved data, resetting...", e);
+                    appData = JSON.parse(JSON.stringify(INITIAL_SUBJECTS_DATA));
+                }
+            } else {
+                appData = JSON.parse(JSON.stringify(INITIAL_SUBJECTS_DATA));
+            }
+
+            // Init Dark Mode
+            if (localStorage.getItem('theme') === 'light') {
+                document.documentElement.classList.remove('dark');
+                updateThemeIcon(false);
+            } else {
+                document.documentElement.classList.add('dark');
+                updateThemeIcon(true);
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('ateneo_grade_tracker_data_v1', JSON.stringify(appData));
+            renderDashboard();
+        }
+
+        function setTargetGrade(val) {
+            const parsed = Number(val);
+            if (isNaN(parsed)) return;
+            targetGrade = Math.min(100, Math.max(0, parsed));
+            localStorage.setItem('ateneo_target_grade_v1', String(targetGrade));
+            renderActiveContent();
+        }
+
+        // Calculation Core Engine: Dynamically exclude un-conducted / blank assessments & scale percentages
+        function calculateSubjectGrade(subject) {
+            let totalWeightedScorePercent = 0;
+            let sumActiveWeights = 0;
+
+            const categoryResults = subject.categories.map(cat => {
+                // Get items with valid numeric scores
+                const validItems = cat.items.filter(item => 
+                    item.score !== null && 
+                    item.score !== undefined && 
+                    item.score !== '' && 
+                    !isNaN(Number(item.score)) &&
+                    item.maxScore > 0
+                );
+
+                if (validItems.length === 0) {
+                    return {
+                        ...cat,
+                        isActive: false,
+                        earnedPercentage: null,
+                        weightedContribution: 0
+                    };
+                }
+
+                // Sum up raw scores and max scores in category
+                const totalEarned = validItems.reduce((acc, curr) => acc + Number(curr.score), 0);
+                const totalPossible = validItems.reduce((acc, curr) => acc + Number(curr.maxScore), 0);
+                
+                const categoryPercentage = (totalEarned / totalPossible) * 100;
+                const weightedContrib = (categoryPercentage * cat.weight) / 100;
+
+                sumActiveWeights += cat.weight;
+                totalWeightedScorePercent += weightedContrib;
+
+                return {
+                    ...cat,
+                    isActive: true,
+                    totalEarned,
+                    totalPossible,
+                    earnedPercentage: categoryPercentage,
+                    weightedContribution: weightedContrib
+                };
+            });
+
+            // Re-scale weighted average based on only graded components
+            let finalSubjectPercentage = 0;
+            if (sumActiveWeights > 0) {
+                finalSubjectPercentage = (totalWeightedScorePercent / sumActiveWeights) * 100;
+            }
+
+            return {
+                finalGrade: finalSubjectPercentage,
+                activeWeightTotal: sumActiveWeights,
+                categories: categoryResults,
+                hasGrades: sumActiveWeights > 0
+            };
+        }
+
+        function calculateOverallGPA() {
+            let sumGrades = 0;
+            let activeSubjectsCount = 0;
+
+            appData.forEach(sub => {
+                const res = calculateSubjectGrade(sub);
+                if (res.hasGrades) {
+                    sumGrades += res.finalGrade;
+                    activeSubjectsCount++;
+                }
+            });
+
+            if (activeSubjectsCount === 0) return { overall: 0, count: 0 };
+            return {
+                overall: sumGrades / activeSubjectsCount,
+                count: activeSubjectsCount
+            };
+        }
+
+        // Render Functions
+        function renderDashboard() {
+            renderOverallHeader();
+            renderQuickSummaryGrid();
+            renderTabs();
+            renderActiveContent();
+        }
+
+        function renderOverallHeader() {
+            const { overall, count } = calculateOverallGPA();
+            const gpaEl = document.getElementById('overall-gpa');
+            const letterEl = document.getElementById('overall-letter');
+
+            if (count === 0) {
+                gpaEl.innerText = "0.00%";
+                letterEl.innerText = "No Grades";
+                letterEl.className = "text-xs font-bold px-2.5 py-0.5 rounded-md bg-stone-100 text-stone-500 dark:bg-white/10 dark:text-amber-200/80 border border-stone-200 dark:border-white/15";
+            } else {
+                gpaEl.innerText = `${overall.toFixed(2)}%`;
+                
+                // Ateneo standard letter grade scale approximation
+                let letter = 'F';
+                let colorClass = 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/30';
+                
+                if (overall >= 99) { letter = 'A+'; colorClass = 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30'; }
+                else if (overall >= 95) { letter = 'A'; colorClass = 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/30'; }
+                else if (overall >= 90) { letter = 'B+'; colorClass = 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-blue-400/20 dark:text-blue-200 dark:border-blue-400/30'; }
+                else if (overall >= 85) { letter = 'B'; colorClass = 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30'; }
+                else if (overall >= 80) { letter = 'C+'; colorClass = 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-amber-600/20 dark:text-amber-200 dark:border-amber-600/30'; }
+                else if (overall >= 75) { letter = 'C'; colorClass = 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-amber-600/20 dark:text-amber-200 dark:border-amber-600/30'; }
+                else { letter = 'F'; colorClass = 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/30'; }
+
+                letterEl.innerText = letter;
+                letterEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-md border ${colorClass}`;
+            }
+        }
+
+        function renderQuickSummaryGrid() {
+            const container = document.getElementById('quick-summary-grid');
+            container.innerHTML = appData.map(sub => {
+                const res = calculateSubjectGrade(sub);
+                const isActive = sub.id === activeTabId;
+                const scoreDisplay = res.hasGrades ? `${res.finalGrade.toFixed(1)}%` : '--';
+
+                let cardStyle = 'bg-[#FAF9F5] dark:bg-[#26221D] border-stone-200/80 dark:border-[#363027] hover:border-stone-300 dark:hover:border-amber-500/50';
+                let scoreTextStyle = 'text-stone-400 dark:text-slate-500';
+                let titleTextStyle = 'text-stone-600 dark:text-amber-100/75';
+
+                if (res.hasGrades) {
+                    if (res.finalGrade > 90) {
+                        // Light green hue for over 90
+                        cardStyle = isActive
+                            ? 'bg-emerald-100/80 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-500 ring-2 ring-emerald-400/40'
+                            : 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-200/90 dark:border-emerald-800/60 hover:border-emerald-300 dark:hover:border-emerald-600';
+                        scoreTextStyle = 'text-emerald-700 dark:text-emerald-300';
+                        titleTextStyle = 'text-emerald-900/80 dark:text-emerald-200/80';
+                    } else if (res.finalGrade >= 85) {
+                        // Light yellow hue for 85-90
+                        cardStyle = isActive
+                            ? 'bg-amber-100/85 dark:bg-amber-950/60 border-amber-400 dark:border-amber-500 ring-2 ring-amber-400/40'
+                            : 'bg-amber-50/95 dark:bg-amber-950/35 border-amber-200/90 dark:border-amber-800/60 hover:border-amber-300 dark:hover:border-amber-600';
+                        scoreTextStyle = 'text-amber-700 dark:text-amber-300';
+                        titleTextStyle = 'text-amber-900/80 dark:text-amber-200/80';
+                    } else {
+                        // Light red hue for below 85
+                        cardStyle = isActive
+                            ? 'bg-rose-100/80 dark:bg-rose-950/60 border-rose-400 dark:border-rose-500 ring-2 ring-rose-400/40'
+                            : 'bg-rose-50/90 dark:bg-rose-950/35 border-rose-200/90 dark:border-rose-800/60 hover:border-rose-300 dark:hover:border-rose-600';
+                        scoreTextStyle = 'text-rose-700 dark:text-rose-300';
+                        titleTextStyle = 'text-rose-900/80 dark:text-rose-200/80';
+                    }
+                } else if (isActive) {
+                    cardStyle = 'bg-stone-100/90 dark:bg-[#2E2923] border-stone-400 dark:border-amber-400/60 ring-2 ring-stone-300/50 dark:ring-amber-400/30';
+                }
+                
+                return `
+                    <button onclick="switchTab('${sub.id}')" class="p-2.5 rounded-xl text-left border transition-all ${cardStyle}">
+                        <div class="text-[11px] font-semibold ${titleTextStyle} truncate mb-0.5">${sub.name}</div>
+                        <div class="text-base font-extrabold ${scoreTextStyle}">${scoreDisplay}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderTabs() {
+            const container = document.getElementById('subject-tabs');
+            const subjectTabsHtml = appData.map(sub => {
+                const isActive = sub.id === activeTabId;
+                const theme = getSubjectTheme(sub);
+                return `
+                    <button onclick="switchTab('${sub.id}')" class="px-4 py-2.5 font-semibold text-sm rounded-t-xl transition-all flex items-center gap-2 ${
+                        isActive 
+                            ? theme.tabActive
+                            : 'text-stone-600 dark:text-amber-100/65 hover:text-stone-900 dark:hover:text-amber-50 hover:bg-white/70 dark:hover:bg-[#1E1B18]/70'
+                    }">
+                        <span class="w-2 h-2 rounded-full ${theme.dot}"></span>
+                        <span>${sub.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const isGoalActive = activeTabId === 'goal-planner';
+            const goalTabHtml = `
+                <button onclick="switchTab('goal-planner')" class="px-4 py-2.5 font-bold text-sm rounded-t-xl transition-all flex items-center gap-2 ${
+                    isGoalActive
+                        ? 'bg-white dark:bg-[#1E1B18] text-amber-800 dark:text-[#F3D15B] border-t-2 border-x border-stone-200/90 dark:border-[#332D25] border-t-[#D3AF37] shadow-sm'
+                        : 'text-amber-800/85 dark:text-[#F3D15B]/80 hover:text-amber-950 dark:hover:text-[#F3D15B] hover:bg-white/70 dark:hover:bg-[#1E1B18]/70'
+                }">
+                    <i class="fa-solid fa-bullseye text-xs"></i>
+                    <span>Goal Planner</span>
+                </button>
+            `;
+
+            container.innerHTML = subjectTabsHtml + goalTabHtml;
+        }
+
+        function switchTab(id) {
+            activeTabId = id;
+            renderDashboard();
+        }
+
+        function renderActiveContent() {
+            if (activeTabId === 'goal-planner') {
+                renderGoalPlanner();
+            } else {
+                renderActiveSubject();
+            }
+        }
+
+        function renderGoalPlanner() {
+            const container = document.getElementById('subject-content-container');
+            const totalSubjects = appData.length;
+            const { overall, count: gradedSubjectsCount } = calculateOverallGPA();
+            const ungradedSubjectsCount = totalSubjects - gradedSubjectsCount;
+
+            // Calculate overall GPA requirement across remaining ungraded subjects
+            let overallInsightHtml = '';
+            if (gradedSubjectsCount === 0) {
+                overallInsightHtml = `
+                    <p class="text-xs text-stone-600 dark:text-amber-100/80">
+                        You don't have any graded subjects yet. Average at least <strong class="text-amber-700 dark:text-[#F3D15B]">${targetGrade.toFixed(2)}%</strong> across all ${totalSubjects} subjects to reach your goal.
+                    </p>
+                `;
+            } else if (ungradedSubjectsCount === 0) {
+                const diff = overall - targetGrade;
+                if (diff >= 0) {
+                    overallInsightHtml = `
+                        <p class="text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                            <i class="fa-solid fa-circle-check mr-1"></i> All ${totalSubjects} subjects have grades! Your current overall average (<strong>${overall.toFixed(2)}%</strong>) beats your ${targetGrade}% target by <strong>+${diff.toFixed(2)}%</strong>.
+                        </p>
+                    `;
+                } else {
+                    overallInsightHtml = `
+                        <p class="text-xs text-amber-800 dark:text-amber-200 font-medium">
+                            All ${totalSubjects} subjects already have scores. Raise your individual subject averages below by an average of <strong>+${Math.abs(diff).toFixed(2)}%</strong> each to hit ${targetGrade}%.
+                        </p>
+                    `;
+                }
+            } else {
+                const sumCurrentGrades = appData.reduce((acc, sub) => {
+                    const r = calculateSubjectGrade(sub);
+                    return r.hasGrades ? acc + r.finalGrade : acc;
+                }, 0);
+                const reqOnUngradedSubjects = ((targetGrade * totalSubjects) - sumCurrentGrades) / ungradedSubjectsCount;
+
+                if (reqOnUngradedSubjects <= 0) {
+                    overallInsightHtml = `
+                        <p class="text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                            <i class="fa-solid fa-circle-check mr-1"></i> Even with 0% in your ${ungradedSubjectsCount} ungraded subject(s), your current grades lock in an overall average above <strong>${targetGrade}%</strong>!
+                        </p>
+                    `;
+                } else if (reqOnUngradedSubjects > 100) {
+                    overallInsightHtml = `
+                        <p class="text-xs text-rose-700 dark:text-rose-300 font-medium">
+                            <i class="fa-solid fa-triangle-exclamation mr-1"></i> You would need <strong>${reqOnUngradedSubjects.toFixed(2)}%</strong> across your ${ungradedSubjectsCount} ungraded subject(s). You will also need to raise scores in your already-graded subjects below.
+                        </p>
+                    `;
+                } else {
+                    overallInsightHtml = `
+                        <p class="text-xs text-stone-700 dark:text-amber-100/85">
+                            To hit an overall average of <strong>${targetGrade}%</strong> across all ${totalSubjects} subjects, you need an average of <strong class="text-amber-700 dark:text-[#F3D15B] text-sm">${reqOnUngradedSubjects.toFixed(2)}%</strong> in your remaining <strong>${ungradedSubjectsCount}</strong> ungraded subject(s).
+                        </p>
+                    `;
+                }
+            }
+
+            const presets = [75, 85, 90, 95];
+
+            const subjectCardsHtml = appData.map(sub => {
+                const res = calculateSubjectGrade(sub);
+                const theme = getSubjectTheme(sub);
+
+                let lockedWeightedPoints = 0;
+                let remainingWeight = 0;
+                const actionItems = [];
+
+                res.categories.forEach(cat => {
+                    const gradedItems = cat.items.filter(i => i.score !== null && i.score !== undefined && i.score !== '' && !isNaN(Number(i.score)) && Number(i.maxScore) > 0);
+                    const pendingItems = cat.items.filter(i => (i.score === null || i.score === undefined || i.score === '' || isNaN(Number(i.score))) && Number(i.maxScore) > 0);
+
+                    if (gradedItems.length === 0) {
+                        remainingWeight += cat.weight;
+                        const pendingMax = pendingItems.reduce((s, i) => s + Number(i.maxScore), 0);
+                        actionItems.push({
+                            type: 'unstarted_cat',
+                            catName: cat.name,
+                            weight: cat.weight,
+                            pendingItems,
+                            pendingMax
+                        });
+                    } else if (pendingItems.length > 0) {
+                        const earnedSoFar = gradedItems.reduce((s, i) => s + Number(i.score), 0);
+                        const gradedMax = gradedItems.reduce((s, i) => s + Number(i.maxScore), 0);
+                        const pendingMax = pendingItems.reduce((s, i) => s + Number(i.maxScore), 0);
+                        const totalCatMax = gradedMax + pendingMax;
+
+                        const earnedWeightShare = cat.weight * (earnedSoFar / totalCatMax);
+                        const pendingWeightShare = cat.weight * (pendingMax / totalCatMax);
+
+                        lockedWeightedPoints += earnedWeightShare;
+                        remainingWeight += pendingWeightShare;
+
+                        actionItems.push({
+                            type: 'partial_cat',
+                            catName: cat.name,
+                            weight: cat.weight,
+                            earnedSoFar,
+                            gradedMax,
+                            pendingItems,
+                            pendingMax,
+                            totalCatMax
+                        });
+                    } else {
+                        lockedWeightedPoints += cat.weightedContribution;
+                    }
+                });
+
+                let requiredPctOnRemaining = 0;
+                if (remainingWeight > 0) {
+                    requiredPctOnRemaining = ((targetGrade - lockedWeightedPoints) / remainingWeight) * 100;
+                }
+
+                let statusBadge = '';
+                let headlineText = '';
+
+                if (remainingWeight <= 0.001) {
+                    if (res.finalGrade >= targetGrade) {
+                        statusBadge = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70"><i class="fa-solid fa-check mr-1"></i>Target Achieved</span>`;
+                        headlineText = `All listed assessments are graded at <strong>${res.finalGrade.toFixed(2)}%</strong> (+${(res.finalGrade - targetGrade).toFixed(2)}% above goal).`;
+                    } else {
+                        const gap = targetGrade - res.finalGrade;
+                        statusBadge = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70">Below Target (-${gap.toFixed(2)}%)</span>`;
+                        headlineText = `All listed assessments are graded at <strong>${res.finalGrade.toFixed(2)}%</strong>. Add new upcoming assessments in the subject tab to simulate raising your grade.`;
+                    }
+                } else if (requiredPctOnRemaining <= 0) {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70"><i class="fa-solid fa-shield-check mr-1"></i>Target Locked In</span>`;
+                    headlineText = `Your current scores already guarantee at least <strong>${targetGrade}%</strong> even if you score 0% on the remaining <strong>${remainingWeight.toFixed(0)}%</strong> of the syllabus!`;
+                } else if (requiredPctOnRemaining > 100) {
+                    const maxPossibleGrade = lockedWeightedPoints + remainingWeight;
+                    statusBadge = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70"><i class="fa-solid fa-circle-exclamation mr-1"></i>Over 100% Needed</span>`;
+                    headlineText = `You would need <strong>${requiredPctOnRemaining.toFixed(1)}%</strong> on the remaining <strong>${remainingWeight.toFixed(0)}%</strong> weight. Even 100% on everything remaining gives a max grade of <strong>${maxPossibleGrade.toFixed(2)}%</strong>.`;
+                } else if (requiredPctOnRemaining >= 92) {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70"><i class="fa-solid fa-fire mr-1"></i>Challenging (${requiredPctOnRemaining.toFixed(1)}%)</span>`;
+                    headlineText = `Average at least <strong class="text-amber-700 dark:text-[#F3D15B]">${requiredPctOnRemaining.toFixed(1)}%</strong> across the remaining <strong>${remainingWeight.toFixed(0)}%</strong> of your syllabus.`;
+                } else {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70"><i class="fa-solid fa-bullseye mr-1"></i>On Track (${requiredPctOnRemaining.toFixed(1)}%)</span>`;
+                    headlineText = `Average at least <strong class="text-emerald-700 dark:text-emerald-300">${requiredPctOnRemaining.toFixed(1)}%</strong> across the remaining <strong>${remainingWeight.toFixed(0)}%</strong> of your syllabus.`;
+                }
+
+                const clampedReq = Math.max(0, requiredPctOnRemaining);
+                const breakdownHtml = actionItems.length > 0 && remainingWeight > 0.001
+                    ? `<div class="mt-3 pt-3 border-t border-stone-200/80 dark:border-[#332D25] space-y-1.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-amber-200/50">Concrete Targets by Category:</div>
+                        <ul class="space-y-1.5 text-xs">
+                            ${actionItems.map(act => {
+                                if (act.type === 'partial_cat') {
+                                    const targetCatTotalPoints = (clampedReq / 100) * act.totalCatMax;
+                                    const neededPoints = Math.max(0, targetCatTotalPoints - act.earnedSoFar);
+                                    const pendingNames = act.pendingItems.map(i => escapeHtml(i.name)).join(', ');
+                                    const impossibleItem = neededPoints > act.pendingMax;
+                                    return `
+                                        <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 bg-white dark:bg-[#1E1B18] px-3 py-2 rounded-lg border border-stone-200/80 dark:border-[#332D25]">
+                                            <div>
+                                                <span class="font-bold text-stone-800 dark:text-amber-50">${escapeHtml(act.catName)}</span>
+                                                <span class="text-stone-500 dark:text-amber-100/60"> (${act.weight}% weight &bull; Pending: ${pendingNames})</span>
+                                            </div>
+                                            <div class="font-mono font-bold ${impossibleItem ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-[#F3D15B]'}">
+                                                Score ${neededPoints.toFixed(1)} / ${act.pendingMax} pts (${((neededPoints / act.pendingMax) * 100).toFixed(1)}%)
+                                            </div>
+                                        </li>
+                                    `;
+                                } else {
+                                    const neededPoints = (clampedReq / 100) * act.pendingMax;
+                                    const itemCountLabel = act.pendingItems.length === 1 
+                                        ? `${escapeHtml(act.pendingItems[0].name)} (${act.pendingMax} pts)`
+                                        : `${act.pendingItems.length} pending items (${act.pendingMax} pts total)`;
+                                    return `
+                                        <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 bg-white dark:bg-[#1E1B18] px-3 py-2 rounded-lg border border-stone-200/80 dark:border-[#332D25]">
+                                            <div>
+                                                <span class="font-bold text-stone-800 dark:text-amber-50">${escapeHtml(act.catName)}</span>
+                                                <span class="text-stone-500 dark:text-amber-100/60"> (${act.weight}% weight &bull; ${itemCountLabel})</span>
+                                            </div>
+                                            <div class="font-mono font-bold ${clampedReq > 100 ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-[#F3D15B]'}">
+                                                ${act.pendingMax > 0 ? `Score ${neededPoints.toFixed(1)} / ${act.pendingMax} pts (${clampedReq.toFixed(1)}%)` : `Average ${clampedReq.toFixed(1)}%`}
+                                            </div>
+                                        </li>
+                                    `;
+                                }
+                            }).join('')}
+                        </ul>
+                       </div>`
+                    : '';
+
+                return `
+                    <div class="bg-[#FAF9F5] dark:bg-[#181512] rounded-xl p-4 border border-stone-200/90 dark:border-[#332D25]">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-3 h-3 rounded-full ${theme.dot}"></span>
+                                <h3 class="font-bold text-base text-stone-800 dark:text-amber-50">${sub.name}</h3>
+                                <span class="text-xs px-2 py-0.5 rounded-md font-semibold bg-white dark:bg-[#25211C] text-stone-600 dark:text-amber-100/75 border border-stone-200/80 dark:border-[#363027]">
+                                    Current: ${res.hasGrades ? `${res.finalGrade.toFixed(2)}%` : 'No Scores'}
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${statusBadge}
+                                <button onclick="switchTab('${sub.id}')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white dark:bg-[#25211C] hover:bg-stone-100 dark:hover:bg-[#2F2A24] text-stone-700 dark:text-amber-200 border border-stone-200 dark:border-[#363027] transition">
+                                    Open <i class="fa-solid fa-arrow-right text-[10px] ml-0.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-stone-600 dark:text-amber-100/80 mt-2">
+                            ${headlineText}
+                        </p>
+                        ${breakdownHtml}
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="bg-white dark:bg-[#1E1B18] rounded-2xl shadow-sm border border-stone-200/90 dark:border-[#332D25] overflow-hidden">
+                    <!-- Banner -->
+                    <div class="bg-gradient-to-r from-amber-700 via-[#8C6D1F] to-stone-800 dark:from-[#2C2415] dark:to-[#1C1813] p-6 text-white flex flex-col md:flex-row justify-between md:items-center gap-5 border-b border-stone-200/20">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-[#F6E299] font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-bullseye"></i> Target Grade Simulator
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">Goal Planner</h2>
+                            <p class="text-xs text-white/80 mt-1">Enter your target percentage to see the exact scores needed on your remaining assessments.</p>
+                        </div>
+
+                        <!-- Target Input & Quick Presets -->
+                        <div class="bg-white/15 backdrop-blur-md border border-white/25 p-4 rounded-xl flex flex-col gap-2.5 min-w-[250px] shadow-sm">
+                            <div class="flex items-center justify-between gap-3">
+                                <label for="target-grade-input" class="text-xs font-bold uppercase tracking-wider text-white/90">Target Grade (%)</label>
+                                <div class="flex items-center bg-white dark:bg-[#141210] rounded-lg px-2.5 py-1 border border-stone-200 dark:border-[#D3AF37]/40">
+                                    <input id="target-grade-input" type="number" step="0.5" min="0" max="100" value="${targetGrade}"
+                                        onchange="setTargetGrade(this.value)"
+                                        class="w-16 text-right font-mono font-extrabold text-lg text-stone-900 dark:text-[#F3D15B] bg-transparent outline-none">
+                                    <span class="font-bold text-stone-500 dark:text-amber-200/70 ml-1">%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between gap-1.5">
+                                ${presets.map(p => `
+                                    <button onclick="setTargetGrade(${p})" class="flex-1 py-1 rounded-md text-xs font-bold transition ${
+                                        targetGrade === p
+                                            ? 'bg-[#F3D15B] text-stone-900 shadow-sm'
+                                            : 'bg-white/15 hover:bg-white/25 text-white'
+                                    }">
+                                        ${p}%
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Overall GPA Target Banner -->
+                    <div class="p-4 sm:px-6 bg-amber-50/70 dark:bg-[#241F16] border-b border-stone-200/80 dark:border-[#332D25] flex items-start sm:items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-[#D3AF37]/20 text-amber-700 dark:text-[#F3D15B] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-stone-800 dark:text-amber-50">Overall GPA Path to ${targetGrade}%</div>
+                            ${overallInsightHtml}
+                        </div>
+                    </div>
+
+                    <!-- Per-Subject Breakdown -->
+                    <div class="p-4 sm:p-6 space-y-4">
+                        ${subjectCardsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderActiveSubject() {
+            const subject = appData.find(s => s.id === activeTabId);
+            if (!subject) return;
+
+            const theme = getSubjectTheme(subject);
+            const container = document.getElementById('subject-content-container');
+            const calculation = calculateSubjectGrade(subject);
+
+            container.innerHTML = `
+                <div class="bg-white dark:bg-[#1E1B18] rounded-2xl shadow-sm border border-stone-200/90 dark:border-[#332D25] overflow-hidden">
+                    
+                    <!-- Subject Banner Header -->
+                    <div class="${theme.headerBg} p-6 text-white flex flex-col md:flex-row justify-between md:items-center gap-4">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-white/80 font-bold">Subject</span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">${subject.name}</h2>
+                        </div>
+
+                        <!-- Running Grade Badge -->
+                        <div class="bg-white/15 backdrop-blur-md border border-white/25 p-4 rounded-xl flex flex-col items-end justify-center min-w-[170px] shadow-sm">
+                            <span class="text-xs font-semibold text-white/90">Subject Average</span>
+                            <div class="text-3xl font-black text-[#F6E299]">
+                                ${calculation.hasGrades ? `${calculation.finalGrade.toFixed(2)}%` : 'No Scores'}
+                            </div>
+                            <span class="text-[10px] text-white/85 mt-0.5 font-medium">
+                                ${calculation.activeWeightTotal}% of syllabus total completed
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Reminders Info Bar -->
+                    <div class="p-4 bg-[#FAF9F5] dark:bg-[#181512] border-b border-stone-200/80 dark:border-[#332D25] text-xs">
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-stone-700 dark:text-amber-100 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bell text-amber-600 dark:text-[#F3D15B]"></i> Reminders:
+                                </span>
+                                <button onclick="addReminder('${subject.id}')" class="text-[11px] text-stone-700 hover:text-stone-900 dark:text-[#F3D15B] dark:hover:text-amber-200 font-semibold bg-white dark:bg-[#D3AF37]/15 px-2.5 py-1 rounded-lg border border-stone-200 dark:border-[#D3AF37]/30 transition">
+                                    + Add Note
+                                </button>
+                            </div>
+                            ${subject.reminders.length === 0 
+                                ? '<p class="text-stone-400 dark:text-amber-100/40 italic">No reminders.</p>'
+                                : `<ul class="space-y-1.5 text-stone-700 dark:text-amber-50/90">
+                                    ${subject.reminders.map((r, idx) => `
+                                        <li class="flex justify-between items-start gap-2 bg-white dark:bg-[#25211C] p-2 rounded-lg border border-stone-200/80 dark:border-[#363027]">
+                                            <span>${escapeHtml(r)}</span>
+                                            <button onclick="deleteReminder('${subject.id}', ${idx})" class="text-rose-400 hover:text-rose-600 px-1">
+                                                <i class="fa-solid fa-xmark"></i>
+                                            </button>
+                                        </li>
+                                    `).join('')}
+                                   </ul>`
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Category Breakdown Table & Inputs -->
+                    <div class="p-4 sm:p-6 space-y-5">
+                        <div class="space-y-5">
+                            ${calculation.categories.map(cat => renderCategorySection(subject.id, cat, theme)).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCategorySection(subjectId, cat, theme) {
+            const statusBadge = cat.isActive 
+                ? `<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50/80 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70">
+                    Calculated (${cat.earnedPercentage.toFixed(1)}%)
+                   </span>`
+                : `<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-white dark:bg-[#25211C] text-stone-400 dark:text-amber-100/45 border border-stone-200/80 dark:border-[#363027]">
+                    Pending / No Scores
+                   </span>`;
+
+            return `
+                <div class="bg-[#FAF9F5] dark:bg-[#181512] rounded-xl p-4 border border-stone-200/90 dark:border-[#332D25] space-y-3">
+                    <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h4 class="font-bold text-stone-800 dark:text-amber-50 text-base">${escapeHtml(cat.name)}</h4>
+                            <span class="text-xs px-2.5 py-0.5 rounded-md font-semibold ${theme.weightBadge}">Weight: ${cat.weight}%</span>
+                            <span class="text-xs text-stone-500 dark:text-amber-100/55">Target Items: ${cat.expectedAmount}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${statusBadge}
+                            <button onclick="addItem('${subjectId}', '${cat.id}')" class="px-2.5 py-1 text-xs font-semibold ${theme.btnBg} text-white rounded-lg transition flex items-center gap-1 shadow-sm">
+                                <i class="fa-solid fa-plus text-[10px]"></i> Add Item
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Spreadsheet Row Inputs -->
+                    <div class="overflow-x-auto rounded-lg border border-stone-200/90 dark:border-[#332D25] bg-white dark:bg-[#1E1B18]">
+                        <table class="w-full text-left text-xs text-stone-600 dark:text-amber-100/85">
+                            <thead class="bg-stone-50 dark:bg-[#26221D] text-stone-700 dark:text-amber-100 font-semibold border-b border-stone-200/90 dark:border-[#332D25]">
+                                <tr>
+                                    <th class="py-2.5 px-3">Assessment Title</th>
+                                    <th class="py-2.5 px-3 w-32">Score Earned</th>
+                                    <th class="py-2.5 px-3 w-32">Total Possible</th>
+                                    <th class="py-2.5 px-3 w-24">Percentage</th>
+                                    <th class="py-2.5 px-3 w-24 text-center">Status</th>
+                                    <th class="py-2.5 px-3 w-12 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-stone-100 dark:divide-[#2C2720]">
+                                ${cat.items.map((item, itemIdx) => {
+                                    const scoreVal = item.score !== null && item.score !== undefined ? item.score : '';
+                                    const hasScore = item.score !== null && item.score !== undefined && item.score !== '' && !isNaN(Number(item.score)) && Number(item.maxScore) > 0;
+                                    const numericPct = hasScore ? (Number(item.score) / Number(item.maxScore)) * 100 : null;
+                                    const pct = hasScore ? `${numericPct.toFixed(1)}%` : '--';
+
+                                    let passFailBadge = `<span class="text-stone-400 dark:text-amber-100/40 font-semibold">--</span>`;
+                                    if (hasScore) {
+                                        if (numericPct >= 75) {
+                                            passFailBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/90 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70">
+                                                <i class="fa-solid fa-check text-[9px]"></i> PASS
+                                            </span>`;
+                                        } else {
+                                            passFailBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/90 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70">
+                                                <i class="fa-solid fa-xmark text-[9px]"></i> FAIL
+                                            </span>`;
+                                        }
+                                    }
+                                        
+                                    return `
+                                        <tr class="hover:bg-stone-50/70 dark:hover:bg-[#25211C] transition">
+                                            <td class="p-2">
+                                                <input type="text" 
+                                                    value="${escapeHtml(item.name)}" 
+                                                    onchange="updateItemName('${subjectId}', '${cat.id}', ${itemIdx}, this.value)"
+                                                    class="w-full px-2 py-1 bg-transparent border border-transparent hover:border-stone-300 dark:hover:border-[#4A4235] focus:border-amber-500 rounded text-stone-800 dark:text-amber-50 font-medium focus:bg-white dark:focus:bg-[#141210] outline-none transition"
+                                                    placeholder="e.g. Quiz 1"
+                                                >
+                                            </td>
+                                            <td class="p-2">
+                                                <input type="number" 
+                                                    step="any"
+                                                    min="0"
+                                                    value="${scoreVal}" 
+                                                    onchange="updateItemScore('${subjectId}', '${cat.id}', ${itemIdx}, this.value)"
+                                                    class="w-full px-2.5 py-1 bg-[#FAF9F5] dark:bg-[#141210] border border-stone-200 dark:border-[#3A332A] focus:border-amber-500 rounded text-stone-800 dark:text-amber-50 font-mono font-semibold outline-none transition"
+                                                    placeholder="Pending"
+                                                >
+                                            </td>
+                                            <td class="p-2">
+                                                <input type="number" 
+                                                    step="any"
+                                                    min="1"
+                                                    value="${item.maxScore}" 
+                                                    onchange="updateItemMaxScore('${subjectId}', '${cat.id}', ${itemIdx}, this.value)"
+                                                    class="w-full px-2.5 py-1 bg-[#FAF9F5] dark:bg-[#141210] border border-stone-200 dark:border-[#3A332A] focus:border-amber-500 rounded text-stone-800 dark:text-amber-50 font-mono outline-none transition"
+                                                    placeholder="Max Score"
+                                                >
+                                            </td>
+                                            <td class="p-2 font-mono font-semibold text-stone-700 dark:text-amber-200">
+                                                ${pct}
+                                            </td>
+                                            <td class="p-2 text-center">
+                                                ${passFailBadge}
+                                            </td>
+                                            <td class="p-2 text-center">
+                                                <button onclick="deleteItem('${subjectId}', '${cat.id}', ${itemIdx})" class="p-1 text-stone-400 hover:text-rose-500 transition" title="Delete entry">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Data Update Mutators
+        function addItem(subjectId, catId) {
+            const subject = appData.find(s => s.id === subjectId);
+            if (!subject) return;
+            const category = subject.categories.find(c => c.id === catId);
+            if (!category) return;
+
+            const newNum = category.items.length + 1;
+            category.items.push({
+                name: `${category.name} ${newNum}`,
+                score: null,
+                maxScore: 50
+            });
+
+            saveData();
+            showToast('Added new assessment row');
+        }
+
+        function deleteItem(subjectId, catId, itemIdx) {
+            const subject = appData.find(s => s.id === subjectId);
+            if (!subject) return;
+            const category = subject.categories.find(c => c.id === catId);
+            if (!category) return;
+
+            category.items.splice(itemIdx, 1);
+            saveData();
+            showToast('Item deleted', 'info');
+        }
+
+        function updateItemName(subjectId, catId, itemIdx, val) {
+            const subject = appData.find(s => s.id === subjectId);
+            if (!subject) return;
+            const category = subject.categories.find(c => c.id === catId);
+            if (!category || !category.items[itemIdx]) return;
+
+            category.items[itemIdx].name = val.trim() || `Item ${itemIdx + 1}`;
+            saveData();
+        }
+
+        function updateItemScore(subjectId, catId, itemIdx, val) {
+            const subject = appData.find(s => s.id === subjectId);
+            if (!subject) return;
+            const category = subject.categories.find(c => c.id === catId);
+            if (!category || !category.items[itemIdx]) return;
+
+            const item = category.items[itemIdx];
+            if (val === '' || val === null) {
+                item.score = null;
+            } else {
+                const numericScore = Number(val);
+                item.score = numericScore;
+                if (!isNaN(numericScore) && Number(item.maxScore) > 0) {
+                    const pct = (numericScore / Number(item.maxScore)) * 100;
+                    if (pct < 75) {
+                        triggerGradeFlash('fail');
+                    } else if (pct > 95) {
+                        triggerGradeFlash('high');
+                    }
+                }
+            }
+            saveData();
+        }
+
+        function updateItemMaxScore(subjectId, catId, itemIdx, val) {
+            const subject = appData.find(s => s.id === subjectId);
+            if (!subject) return;
+            const category = subject.categories.find(c => c.id === catId);
+            if (!category || !category.items[itemIdx]) return;
+
+            const parsed = Number(val);
+            category.items[itemIdx].maxScore = parsed > 0 ? parsed : 100;
+            saveData();
+        }
+
+        function addReminder(subjectId) {
+            const text = prompt("Enter reminder / priority note:");
+            if (!text) return;
+            const subject = appData.find(s => s.id === subjectId);
+            if (subject) {
+                subject.reminders.push(text);
+                saveData();
+                showToast('Reminder added');
+            }
+        }
+
+        function deleteReminder(subjectId, idx) {
+            const subject = appData.find(s => s.id === subjectId);
+            if (subject && subject.reminders[idx] !== undefined) {
+                subject.reminders.splice(idx, 1);
+                saveData();
+                showToast('Reminder deleted', 'info');
+            }
+        }
+
+        function resetAllScores() {
+            if (confirm("Are you sure you want to reset all test scores? Custom categories & structure will remain intact.")) {
+                appData.forEach(sub => {
+                    sub.categories.forEach(cat => {
+                        cat.items.forEach(item => {
+                            item.score = null;
+                        });
+                    });
+                });
+                saveData();
+                showToast('All scores cleared!');
+            }
+        }
+
+        // Import & Export Data
+        function exportData() {
+            const jsonStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Ateneo_Grades_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Grade data exported successfully');
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const parsed = JSON.parse(event.target.result);
+                    if (Array.isArray(parsed)) {
+                        appData = parsed;
+                        appData.forEach(sub => {
+                            const template = INITIAL_SUBJECTS_DATA.find(t => t.id === sub.id);
+                            if (template) {
+                                sub.name = template.name;
+                                sub.color = template.color;
+                            }
+                            delete sub.materials;
+                            if (!Array.isArray(sub.reminders)) sub.reminders = [];
+                        });
+                        if (activeTabId !== 'goal-planner' && !appData.some(s => s.id === activeTabId) && appData.length > 0) {
+                            activeTabId = appData[0].id;
+                        }
+                        saveData();
+                        showToast('Data imported successfully!');
+                    } else {
+                        throw new Error('Invalid format');
+                    }
+                } catch (err) {
+                    alert('Failed to import file. Make sure it is a valid backup JSON file.');
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Theme Toggle
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            updateThemeIcon(isDark);
+        }
+
+        function updateThemeIcon(isDark) {
+            const icon = document.getElementById('theme-icon');
+            if (icon) {
+                icon.className = 'fa-solid fa-sun text-base';
+            }
+        }
+
+        // Utilities
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-2.5 rounded-xl text-xs font-semibold text-white shadow-lg transition-all duration-300 transform translate-y-2 opacity-0 flex items-center gap-2 pointer-events-auto ${
+                type === 'success' ? 'bg-emerald-600' : 'bg-amber-700'
+            }`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${escapeHtml(message)}`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        // Setup Event Listeners
+        window.addEventListener('DOMContentLoaded', () => {
+            initData();
+            renderDashboard();
+
+            const themeBtn = document.getElementById('theme-toggle');
+            if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+
+            const exportBtn = document.getElementById('export-btn');
+            if (exportBtn) exportBtn.addEventListener('click', exportData);
+
+            const importFile = document.getElementById('import-file');
+            if (importFile) importFile.addEventListener('change', importData);
+
+            const resetBtn = document.getElementById('reset-all-btn');
+            if (resetBtn) resetBtn.addEventListener('click', resetAllScores);
+        });
+    </script>
+</body>
+</html>
